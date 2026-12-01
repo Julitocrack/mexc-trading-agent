@@ -16,3 +16,5 @@ node_modules/
 frontend/dist/
 .DS_Store
 backend/data/logs/
+backend/data/mexc_demo_profile/
+backend/data/demo_evidencia/

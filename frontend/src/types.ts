@@ -10,6 +10,7 @@ export interface Indicators {
 
 export interface Decision {
   id: number
+  explicacion?: string
   run_id: string
   candle_time: string
   close: number
@@ -122,4 +123,37 @@ export interface LlmHealth {
   local: boolean
   detalles: { parameter_size: string; quantization_level: string } | null
   hardware: { cpu: string; ram_gb: number; sistema: string }
+}
+
+export interface Vela {
+  fecha: string
+  cierre: number
+  sma: number | null
+}
+
+export interface Market {
+  symbol: string
+  sma_ventana: number
+  velas: Vela[]
+}
+
+export interface Ticker {
+  symbol: string
+  price: number
+  ts: string
+}
+
+export interface ChatMsg {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface Order {
+  id: number
+  candle_time: string
+  side: 'BUY' | 'SELL'
+  qty: number
+  price: number
+  realized_pnl: number | null
+  ts: string
 }

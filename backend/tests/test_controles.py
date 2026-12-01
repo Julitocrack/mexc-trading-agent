@@ -163,3 +163,22 @@ def test_sma_sin_historia_suficiente_se_rechaza(settings, predictor):
     ag = _agente_con_regla(settings, predictor, velas, {"delta": 0.001, "sma": 50, "vol_umbral": None})
     with pytest.raises(CandleValidationError, match="SMA50"):
         ag.snapshot(velas, NOW, 48)
+
+
+# ---------------------------------------------------------------- panel: mercado y asistente (solo explica)
+def test_mercado_ticker_y_asistente(settings, predictor):
+    llm = FakeLLM()
+    app = create_app(settings, mexc=FakeMexc(make_candles(120)), llm=llm, predictor=predictor, start_loop=False)
+    h = {"X-API-Key": TEST_KEY}
+    with TestClient(app) as c:
+        assert c.get("/api/market").status_code == 401 and c.post("/api/assistant", json={"question": "hola"}).status_code == 401
+        m = c.get("/api/market?days=60", headers=h).json()
+        assert len(m["velas"]) == 60 and m["sma_ventana"] == 50 and m["velas"][-1]["sma"] is not None
+        assert c.get("/api/market/ticker", headers=h).json()["price"] > 0
+        r = c.post("/api/assistant", headers=h, json={"question": "¿Por qué vendiste?",
+                                                       "history": [{"role": "user", "content": "hola"}]}).json()
+        assert r["answer"].startswith("Respuesta de prueba")
+        sistema = " ".join(x["content"] for x in llm.ultimo_chat if x["role"] == "system")
+        assert "No puedes ejecutar acciones" in sistema and "CONTEXTO" in sistema
+        assert TEST_KEY not in json.dumps(llm.ultimo_chat)                      # el LLM nunca recibe la clave
+        assert c.post("/api/assistant", headers=h, json={"question": "x" * 600}).status_code == 422

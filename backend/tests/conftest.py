@@ -73,6 +73,10 @@ class FakeLLM:
     def health(self):
         return {"model": self.model}
 
+    def chat(self, messages, tools=None, fmt=None):
+        self.ultimo_chat = messages
+        return {"message": {"role": "assistant", "content": "Respuesta de prueba basada en el contexto."}}
+
 
 @pytest.fixture
 def settings(tmp_path):

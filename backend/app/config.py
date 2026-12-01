@@ -30,6 +30,7 @@ class Settings:
     mexc_base_url: str
     ollama_url: str
     ollama_model: str
+    assistant_model: str
     ollama_timeout: float
     db_path: Path
     model_dir: Path
@@ -48,6 +49,7 @@ def load_settings() -> Settings:
         mexc_base_url=os.environ.get("MEXC_BASE_URL", "https://api.mexc.com"),
         ollama_url=os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434"),
         ollama_model=os.environ.get("OLLAMA_MODEL", "qwen2.5:3b"),
+        assistant_model=os.environ.get("ASSISTANT_MODEL", "qwen2.5:7b"),
         ollama_timeout=float(os.environ.get("OLLAMA_TIMEOUT", "120")),
         db_path=_path("DB_PATH", "data/agent.db"),
         model_dir=_path("MODEL_DIR", "models"),

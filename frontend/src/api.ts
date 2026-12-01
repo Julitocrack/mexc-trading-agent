@@ -1,6 +1,6 @@
 // Cliente de la API del backend. La API key NO está en el código ni en variables VITE_:
 // la persona la escribe al abrir la UI y se guarda solo en sessionStorage de su navegador.
-import type { Decision, EquityRow, EventRow, LlmHealth, RiskConfig, Run, Status } from './types'
+import type { ChatMsg, Decision, EquityRow, EventRow, LlmHealth, Market, Order, RiskConfig, Run, Status, Ticker } from './types'
 
 const KEY_STORAGE = 'mexc-agent-api-key'
 
@@ -56,4 +56,10 @@ export const api = {
   risk: () => request<RiskConfig>('/config/risk'),
   updateRisk: (changes: Partial<RiskConfig>) => request<RiskConfig>('/config/risk', { method: 'PUT', body: JSON.stringify(changes) }),
   llmHealth: () => request<LlmHealth>('/llm/health'),
+  decisionsExplained: (limit = 30) => request<Decision[]>(`/decisions/explained?limit=${limit}`),
+  orders: (runId = 'live') => request<Order[]>(`/orders?run_id=${encodeURIComponent(runId)}`),
+  market: (days = 120) => request<Market>(`/market?days=${days}`),
+  ticker: () => request<Ticker>('/market/ticker'),
+  assistant: (question: string, history: ChatMsg[]) =>
+    post<{ answer: string; model: string; latency_ms: number }>('/assistant', { question, history }),
 }
