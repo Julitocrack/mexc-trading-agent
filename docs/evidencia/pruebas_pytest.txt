@@ -28,4 +28,6 @@ tests/test_errores.py::test_6_saldo_insuficiente PASSED
 tests/test_errores.py::test_7_vela_duplicada_no_se_procesa_dos_veces PASSED
 tests/test_errores.py::test_8_reinicio_recupera_estado_sin_duplicar PASSED
 tests/test_errores.py::test_9_detener_bloquea_ordenes_y_conserva_posicion PASSED
-======================== 30 passed, 1 warning in 1.45s =========================
+tests/test_errores.py::test_reanudacion_automatica_tras_caida_de_mexc PASSED
+tests/test_errores.py::test_pausa_del_usuario_no_se_reanuda_sola PASSED
+======================== 32 passed, 1 warning in 0.70s =========================

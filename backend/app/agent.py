@@ -72,12 +72,33 @@ class Agent:
             self.set_status("PAUSED", "Reinicio del backend: estado recuperado, reanudar manualmente", "warning")
 
     def start(self) -> None:
+        self.store.kv_set("auto_pause_dep", None)
         self.set_status("RUNNING", "Iniciado por el usuario")
 
     def pause(self, reason: str = "Pausado por el usuario") -> None:
+        self.store.kv_set("auto_pause_dep", None)
         self.set_status("PAUSED", reason)
 
+    def try_auto_resume(self) -> bool:
+        """Si la pausa fue AUTOMÁTICA por una dependencia (MEXC u Ollama), prueba si ya responde y reanuda.
+        Las pausas del usuario, los reinicios y los bloqueos por riesgo nunca se reanudan solos."""
+        dep = self.store.kv_get("auto_pause_dep")
+        if self.status != "PAUSED" or dep not in ("mexc", "ollama", "datos"):
+            return False
+        try:
+            self.mexc.ticker_price(self.s.symbol)
+            if dep == "ollama":
+                if not self.llm.health().get("descargado", True):
+                    return False
+        except (MarketDataError, LLMUnavailable) as e:
+            self.store.log_event("info", "reintento", f"{dep} sigue sin responder: {str(e)[:120]}", LIVE)
+            return False
+        self.store.kv_set("auto_pause_dep", None)
+        self.set_status("RUNNING", f"Reanudado automáticamente: {dep} volvió a responder", "warning")
+        return True
+
     def stop(self) -> None:
+        self.store.kv_set("auto_pause_dep", None)
         # Detener NO liquida: se bloquean nuevas órdenes y la posición se conserva y se muestra.
         self.set_status("STOPPED", "Detenido por el usuario: órdenes bloqueadas, la posición se conserva")
 
@@ -164,7 +185,8 @@ class Agent:
             "nota_modelo": ("Pronóstico LSTM del rendimiento de la próxima vela diaria; su error típico (RMSE) ≈ 2.5 puntos "
                             "porcentuales. La señal de la estrategia exige TODAS las condiciones; el filtro de tendencia "
                             "evita estar comprado cuando el precio está bajo su promedio."),
-            "indicadores": {**({f"distancia_sma{self.regla['sma']}": _pct(snap["indicators"][f"dist_sma{self.regla['sma']}"])}
+            "indicadores": {**({f"sma{self.regla['sma']}_usdt": round(snap["indicators"][f"sma{self.regla['sma']}"], 2),
+                                f"distancia_sma{self.regla['sma']}": _pct(snap["indicators"][f"dist_sma{self.regla['sma']}"])}
                                if self.regla.get("sma") else {}),
                             "distancia_sma20": _pct(snap["indicators"]["dist_sma20"]),
                             "volatilidad20": _pct(snap["indicators"]["vol20"]),
@@ -260,7 +282,9 @@ class Agent:
                 tipo = {MarketDataError: "mexc", CandleValidationError: "datos", LLMUnavailable: "ollama"}[type(e)]
                 self.store.log_event("error", tipo, str(e), LIVE)
                 if estado == "RUNNING":
-                    self.set_status("PAUSED", f"Pausa automática por error de {tipo}: {e}", "error")
+                    self.store.kv_set("auto_pause_dep", tipo)
+                    self.set_status("PAUSED", f"Pausa automática por error de {tipo}: {e} "
+                                              "(se reanuda sola cuando vuelva a responder)", "error")
                 return {"ok": False, "message": str(e), "error": tipo}
             if res["halt"] and estado == "RUNNING":
                 self.set_status("HALTED", res["reject_reason"], "error")

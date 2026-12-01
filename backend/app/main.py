@@ -76,6 +76,8 @@ def create_app(settings: Settings | None = None, *, mexc: MexcClient | None = No
     async def loop() -> None:
         """Ciclo programado: revisa cada CYCLE_SECONDS si hay una vela nueva cerrada."""
         while not stop_event.is_set():
+            if agent.status == "PAUSED":
+                await asyncio.to_thread(agent.try_auto_resume)   # solo pausas automáticas por dependencias
             if agent.status == "RUNNING":
                 await asyncio.to_thread(agent.live_cycle)
             try:

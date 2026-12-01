@@ -154,3 +154,23 @@ def test_9_detener_bloquea_ordenes_y_conserva_posicion(settings, predictor):
         assert c.get("/api/orders", headers=h).json() == []
         # el ciclo automático no decide si no está en RUNNING
         assert app.state.agent.live_cycle()["ok"] is False
+
+
+# Reanudación automática tras una falla de dependencia (MEXC u Ollama)
+def test_reanudacion_automatica_tras_caida_de_mexc(settings, predictor):
+    mexc = FakeMexc(error=MarketDataError("MEXC no disponible"))
+    ag = new_agent(settings, predictor, mexc=mexc, llm=FakeLLM("BUY"))
+    ag.start()
+    assert ag.live_cycle()["error"] == "mexc" and ag.status == "PAUSED"
+    assert ag.try_auto_resume() is False and ag.status == "PAUSED"      # sigue caído: no reanuda
+    mexc.error = None                                                   # MEXC vuelve
+    assert ag.try_auto_resume() is True and ag.status == "RUNNING"
+    assert ag.live_cycle()["ok"] and len(ag.store.orders(LIVE)) == 1    # retoma y opera la vela pendiente
+
+
+def test_pausa_del_usuario_no_se_reanuda_sola(settings, predictor):
+    ag = new_agent(settings, predictor)
+    ag.start(); ag.pause()
+    assert ag.try_auto_resume() is False and ag.status == "PAUSED"
+    ag.stop()
+    assert ag.try_auto_resume() is False and ag.status == "STOPPED"

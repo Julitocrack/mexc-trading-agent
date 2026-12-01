@@ -1,4 +1,4 @@
-# MEXC Paper Trading Agent · v1.1.0
+# MEXC Paper Trading Agent · v1.1.1
 
 Agente de trading **en modo Paper (dinero simulado)** para **BTCUSDT** que combina:
 
@@ -17,7 +17,7 @@ Agente de trading **en modo Paper (dinero simulado)** para **BTCUSDT** que combi
 
 | Componente | Tecnología | Versión |
 |---|---|---|
-| Aplicación | MEXC Paper Trading Agent | **1.1.0** |
+| Aplicación | MEXC Paper Trading Agent | **1.1.1** |
 | Modelo predictivo | LSTM (PyTorch), artefacto `btcusdt-lstm-1.0.0` **entrenado en NVIDIA Tesla T4 (Google Colab)** | torch 2.14.1+cu130 (entrenamiento) · 2.15.0 (inferencia local) |
 | LLM local | Ollama + `qwen2.5:3b` (3.1B parámetros, Q4_K_M, 1.9 GB) | Ollama 0.40.16 |
 | Backend | Python + FastAPI + Uvicorn | Python 3.14 · FastAPI 0.163.2 · Uvicorn 0.54.0 |
@@ -104,7 +104,7 @@ Para la **evidencia de T4** ejecuten `backend/training/train_colab.ipynb` en Goo
 ### Pruebas automatizadas
 
 ```bash
-cd backend && .venv/bin/python -m pytest -v    # 30 pruebas
+cd backend && .venv/bin/python -m pytest -v    # 32 pruebas
 ```
 
 ### Evaluación (sin LLM vs con LLM vs comprar y mantener)
@@ -195,6 +195,7 @@ La ficha completa está en `backend/models/model_card.json`: arquitectura, hiper
 | API sin respuesta / límite de solicitudes | 3 reintentos con espera creciente (1 s, 2 s; respeta `Retry-After`); si falla, el agente pasa a **PAUSA** y no opera | `test_1_*` |
 | Dato atrasado | Rechazo si la última vela cerró hace más de 30 h; **PAUSA** | `test_2_*` |
 | Ollama detenido | Reintentos limitados; **PAUSA**; la vela no se marca y se reintenta al reanudar | `test_3_*` |
+| Caída temporal de MEXC u Ollama | La pausa automática se **reanuda sola** cuando el servicio vuelve a responder (se revisa cada `CYCLE_SECONDS`); las pausas del usuario nunca se reanudan solas | `test_reanudacion_*` |
 | JSON inválido | Un reintento con esquema; si falla, la propuesta se rechaza (`HOLD`, sin orden) y el agente pasa a **PAUSA** | `test_4_*` |
 | Clave incorrecta | **401** y registro en la bitácora; sin `API_KEY` el servidor no arranca | `test_5_*` |
 | Saldo insuficiente | El motor de riesgo y el simulador rechazan la orden; el efectivo nunca queda negativo | `test_6_*` |
@@ -202,7 +203,7 @@ La ficha completa está en `backend/models/model_card.json`: arquitectura, hiper
 | Reinicio del backend | Portafolio y velas procesadas se recuperan de SQLite; si estaba en ejecución, vuelve en **PAUSA**; no se duplican operaciones | `test_8_*` |
 | Botón de detención | Bloquea nuevas órdenes, conserva y muestra la posición; liquidar es otra acción | `test_9_*` |
 
-La salida de las 30 pruebas está en [`docs/evidencia/pruebas_pytest.txt`](docs/evidencia/pruebas_pytest.txt). La demostración **en vivo** contra el backend real (clave incorrecta, vela duplicada, Ollama detenido y recuperado, botón de detención, límites protegidos y reinicio del backend) está en [`docs/evidencia/demo_errores_en_vivo.txt`](docs/evidencia/demo_errores_en_vivo.txt) y se repite con `scripts/demo_errores.py`. Captura de la UI en un ciclo real: [`docs/evidencia/ui_ciclo_en_vivo.jpg`](docs/evidencia/ui_ciclo_en_vivo.jpg). Los datos externos se tratan como datos y nunca como instrucciones: el prompt lo indica y la validación rechaza cualquier acción, símbolo o fecha fuera de lo permitido.
+La salida de las 32 pruebas está en [`docs/evidencia/pruebas_pytest.txt`](docs/evidencia/pruebas_pytest.txt). La demostración **en vivo** contra el backend real (clave incorrecta, vela duplicada, Ollama detenido y recuperado, botón de detención, límites protegidos y reinicio del backend) está en [`docs/evidencia/demo_errores_en_vivo.txt`](docs/evidencia/demo_errores_en_vivo.txt) y se repite con `scripts/demo_errores.py`. Captura de la UI en un ciclo real: [`docs/evidencia/ui_ciclo_en_vivo.jpg`](docs/evidencia/ui_ciclo_en_vivo.jpg). Los datos externos se tratan como datos y nunca como instrucciones: el prompt lo indica y la validación rechaza cualquier acción, símbolo o fecha fuera de lo permitido.
 
 ---
 
@@ -273,7 +274,7 @@ backend/
   app/            config · mexc · features · model · llm · risk · paper · store · agent · main
   training/       train.py · select_strategy.py · train_colab.ipynb (evidencia T4)
   models/         model.pt · scaler.joblib · model_card.json · strategy_card.json · curvas.csv
-  tests/          30 pruebas (errores del protocolo, controles y estrategia)
+  tests/          32 pruebas (errores del protocolo, controles y estrategia)
   .env.example    configuración sin secretos
 frontend/         Vue 3 + Vite + TypeScript (src/App.vue, components/, api.ts)
 scripts/          run_backend.sh · run_frontend.sh · evaluate.py
@@ -284,7 +285,8 @@ docs/             evaluacion/ (resultados y decisiones) · evidencia/
 
 | Versión | Cambios |
 |---|---|
-| **1.1.0** | Estrategia de señal 1.1.0: pronóstico LSTM > δ **y** precio > SMA50, seleccionada por bloques anuales 2019 → VA (`select_strategy.py`, `strategy_card.json`); declaración de TE consultado; UI con la señal completa y la distancia a la SMA50; 3 pruebas nuevas (30 en total); evaluación repetida: +2.93% contra −42.55% de comprar y mantener. |
+| **1.1.1** | Reanudación automática cuando la pausa fue por una caída de MEXC u Ollama (las pausas del usuario siguen siendo manuales); `caffeinate` evita que la Mac se duerma con el backend corriendo; el LLM recibe el valor exacto de la SMA50 para no confundirlo con el precio de compra; 32 pruebas. |
+| 1.1.0 | Estrategia de señal 1.1.0: pronóstico LSTM > δ **y** precio > SMA50, seleccionada por bloques anuales 2019 → VA (`select_strategy.py`, `strategy_card.json`); declaración de TE consultado; UI con la señal completa y la distancia a la SMA50; 3 pruebas nuevas (30 en total); evaluación repetida: +2.93% contra −42.55% de comprar y mantener. |
 | 1.0.2 | La UI valora la posición con el último precio conocido (el de la ejecución del ciclo) y ya no con el cierre de la vela anterior; el backend acepta otro puerto (`PORT=8001 ./scripts/run_backend.sh`); la prueba del botón de detención ya no depende de la fecha. |
 | 1.0.1 | Modelo reentrenado en **NVIDIA Tesla T4 (Google Colab)** con `train_colab.ipynb` (LSTM h=32) y CSV de entrenamiento con huella verificada; el escalador se valida numéricamente al cargarse con otra versión de scikit-learn; evaluación de las tres estrategias repetida con el modelo de la T4. |
 | 1.0.0 | Primera entrega: backend FastAPI autenticado, LLM local con Ollama, motor de riesgo, simulador Paper, UI Vue 3 + Vite + TypeScript, 27 pruebas y evaluación por replay. |
