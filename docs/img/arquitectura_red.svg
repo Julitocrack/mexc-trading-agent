@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 520" font-family="Inter, -apple-system, Segoe UI, Roboto, sans-serif" role="img" aria-label="Arquitectura de la red LSTM del agente">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#6b7280"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="520" fill="#ffffff"/>
+  <text x="32" y="40" font-size="20" font-weight="700" fill="#16181d">Red neuronal del agente: LSTM de 32 neuronas (4,513 parámetros, entrenada en NVIDIA Tesla T4)</text>
+  <text x="32" y="64" font-size="14" fill="#6b7280">Pronostica el rendimiento del día siguiente de BTCUSDT a partir de los últimos 20 rendimientos diarios. Formas entre paréntesis: (lote, pasos, variables).</text>
+
+  <!-- Fila 1 -->
+  <g>
+    <rect x="32" y="96" width="230" height="128" rx="12" fill="#f6f7f9" stroke="#9aa3af"/>
+    <text x="147" y="124" text-anchor="middle" font-size="15" font-weight="700" fill="#16181d">1. Entrada</text>
+    <text x="147" y="150" text-anchor="middle" font-size="13" fill="#16181d">20 rendimientos diarios</text>
+    <text x="147" y="170" text-anchor="middle" font-size="13" fill="#16181d">r(t), r(t−1), …, r(t−19)</text>
+    <text x="147" y="200" text-anchor="middle" font-size="12.5" fill="#6b7280">forma (1, 20)</text>
+  </g>
+  <g>
+    <rect x="302" y="96" width="230" height="128" rx="12" fill="#f6f7f9" stroke="#9aa3af"/>
+    <text x="417" y="124" text-anchor="middle" font-size="15" font-weight="700" fill="#16181d">2. Escalado</text>
+    <text x="417" y="150" text-anchor="middle" font-size="13" fill="#16181d">StandardScaler</text>
+    <text x="417" y="170" text-anchor="middle" font-size="13" fill="#16181d">ajustado solo con TR</text>
+    <text x="417" y="200" text-anchor="middle" font-size="12.5" fill="#6b7280">forma (1, 20)</text>
+  </g>
+  <g>
+    <rect x="572" y="96" width="230" height="128" rx="12" fill="#f6f7f9" stroke="#9aa3af"/>
+    <text x="687" y="124" text-anchor="middle" font-size="15" font-weight="700" fill="#16181d">3. Secuencia</text>
+    <text x="687" y="150" text-anchor="middle" font-size="13" fill="#16181d">del más antiguo</text>
+    <text x="687" y="170" text-anchor="middle" font-size="13" fill="#16181d">al más reciente</text>
+    <text x="687" y="200" text-anchor="middle" font-size="12.5" fill="#6b7280">forma (1, 20 pasos, 1 variable)</text>
+  </g>
+  <g>
+    <rect x="842" y="96" width="226" height="128" rx="12" fill="#e8f0fe" stroke="#2563eb" stroke-width="2"/>
+    <text x="955" y="124" text-anchor="middle" font-size="15" font-weight="700" fill="#16181d">4. Capa LSTM</text>
+    <text x="955" y="150" text-anchor="middle" font-size="13" fill="#16181d">32 neuronas · 1 capa</text>
+    <text x="955" y="170" text-anchor="middle" font-size="13" fill="#16181d">4 compuertas por paso</text>
+    <text x="955" y="200" text-anchor="middle" font-size="12.5" fill="#2563eb" font-weight="600">4,480 parámetros</text>
+  </g>
+
+  <!-- conectores fila 1 -->
+  <g stroke="#6b7280" stroke-width="1.5" fill="none">
+    <path d="M262 160H298" marker-end="url(#a)"/>
+    <path d="M532 160H568" marker-end="url(#a)"/>
+    <path d="M802 160H838" marker-end="url(#a)"/>
+    <path d="M955 224V262H955" />
+    <path d="M955 262V296" marker-end="url(#a)"/>
+  </g>
+  <text x="943" y="266" text-anchor="end" font-size="12" fill="#6b7280">último estado oculto h(20) · forma (1, 32)</text>
+
+  <!-- Fila 2 (de derecha a izquierda) -->
+  <g>
+    <rect x="842" y="300" width="226" height="112" rx="12" fill="#f6f7f9" stroke="#9aa3af"/>
+    <text x="955" y="328" text-anchor="middle" font-size="15" font-weight="700" fill="#16181d">5. Dropout 0.2</text>
+    <text x="955" y="354" text-anchor="middle" font-size="13" fill="#16181d">apaga 20% de neuronas</text>
+    <text x="955" y="374" text-anchor="middle" font-size="13" fill="#16181d">solo al entrenar</text>
+    <text x="955" y="398" text-anchor="middle" font-size="12.5" fill="#6b7280">0 parámetros · (1, 32)</text>
+  </g>
+  <g>
+    <rect x="572" y="300" width="230" height="112" rx="12" fill="#e8f0fe" stroke="#2563eb" stroke-width="2"/>
+    <text x="687" y="328" text-anchor="middle" font-size="15" font-weight="700" fill="#16181d">6. Capa densa</text>
+    <text x="687" y="354" text-anchor="middle" font-size="13" fill="#16181d">32 entradas → 1 salida</text>
+    <text x="687" y="374" text-anchor="middle" font-size="13" fill="#16181d">(lineal)</text>
+    <text x="687" y="398" text-anchor="middle" font-size="12.5" fill="#2563eb" font-weight="600">33 parámetros</text>
+  </g>
+  <g>
+    <rect x="302" y="300" width="230" height="112" rx="12" fill="#f6f7f9" stroke="#9aa3af"/>
+    <text x="417" y="328" text-anchor="middle" font-size="15" font-weight="700" fill="#16181d">7. Desescalar</text>
+    <text x="417" y="354" text-anchor="middle" font-size="13" fill="#16181d">ŷ = z × σ(TR) + μ(TR)</text>
+    <text x="417" y="374" text-anchor="middle" font-size="13" fill="#16181d">pronóstico de t a t+1</text>
+    <text x="417" y="398" text-anchor="middle" font-size="12.5" fill="#6b7280">ej. +0.144%</text>
+  </g>
+  <g>
+    <rect x="32" y="300" width="230" height="112" rx="12" fill="#ecfdf3" stroke="#15803d" stroke-width="2"/>
+    <text x="147" y="328" text-anchor="middle" font-size="15" font-weight="700" fill="#16181d">8. Señal (fuera de la red)</text>
+    <text x="147" y="354" text-anchor="middle" font-size="13" fill="#16181d">ŷ &gt; δ = 0.10%</text>
+    <text x="147" y="374" text-anchor="middle" font-size="13" fill="#16181d">y precio &gt; SMA50</text>
+    <text x="147" y="398" text-anchor="middle" font-size="12.5" fill="#15803d" font-weight="600">→ comprar / efectivo</text>
+  </g>
+  <g stroke="#6b7280" stroke-width="1.5" fill="none">
+    <path d="M842 356H806" marker-end="url(#a)"/>
+    <path d="M572 356H536" marker-end="url(#a)"/>
+    <path d="M302 356H266" marker-end="url(#a)"/>
+  </g>
+
+  <!-- Pie -->
+  <line x1="32" y1="440" x2="1068" y2="440" stroke="#e5e7eb"/>
+  <text x="32" y="466" font-size="13" fill="#16181d"><tspan font-weight="700">Entrenamiento:</tspan> pérdida MSE con y estandarizado · Adam, tasa 0.001 · lote 64 · hasta 300 épocas · parada temprana con VA (paciencia 25) · semilla 42.</text>
+  <text x="32" y="490" font-size="13" fill="#16181d"><tspan font-weight="700">Selección:</tspan> 16, 32 y 64 neuronas comparadas por RMSE en VA; ganó 32 (RMSE VA 2.5087%). Parámetros LSTM: 4 × [32 × (1 + 32) + 2 × 32] = 4,480.</text>
+</svg>

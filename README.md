@@ -61,6 +61,32 @@ El LLM **no recibe claves**, no puede modificar límites y no puede saltarse el 
 
 ---
 
+## Dashboard
+
+Panel en Vue 3 + Vite + TypeScript que corre en `http://127.0.0.1:5173`. Se actualiza solo: estado cada 5 s, precio de BTC cada 10 s y velas cada 5 min. Las capturas se regeneran con `backend/.venv/bin/python scripts/capturas_dashboard.py`.
+
+![Dashboard completo](docs/img/dashboard_completo.png)
+
+**Estado en lenguaje claro, precio en vivo y cuenta regresiva a la próxima decisión**
+
+![Estado del agente](docs/img/dashboard_estado.png)
+
+| Cómo decide el agente (con los datos de la última vela) | Pregúntale al agente (LLM local que solo explica) |
+|---|---|
+| ![Cómo decide el agente](docs/img/dashboard_como_decide.png) | ![Asistente conversacional](docs/img/dashboard_asistente.png) |
+
+**Precio de BTC con su promedio de 50 días y las operaciones del agente**
+
+![Gráfica de precio con compras y ventas](docs/img/dashboard_precio.png)
+
+**Historial de decisiones con explicación calculada por el sistema** (sin LLM) y, aparte, la justificación que escribió el LLM
+
+![Historial de decisiones](docs/img/dashboard_historial.png)
+
+El asistente recibe solo cifras calculadas por el sistema (patrimonio, rendimiento, indicadores y una explicación determinista de cada decisión). No tiene herramientas: no puede operar, cambiar límites ni iniciar o detener el agente.
+
+---
+
 ## Instalación y ejecución
 
 Requisitos: Python 3.12+ (probado con 3.14), Node 20+ (probado con 24), [Ollama](https://ollama.com) y Git.
@@ -171,6 +197,17 @@ Todas las rutas, salvo `/api/health`, exigen la cabecera `X-API-Key`; sin ella o
 
 ## Modelo predictivo
 
+![Capas de la red LSTM: entrada de 20 rendimientos, escalado, secuencia de 20 pasos, LSTM de 32 neuronas, Dropout 0.2, capa densa y desescalado](docs/img/arquitectura_red.svg)
+
+| Capa | Salida | Parámetros |
+|---|---|---|
+| Entrada: 20 rendimientos diarios escalados con TR | (1, 20) → (1, 20 pasos, 1 variable) | 0 |
+| LSTM, 32 neuronas, 1 capa (4 compuertas: entrada, olvido, celda, salida) | último estado oculto (1, 32) | 4,480 = 4 × [32 × (1 + 32) + 2 × 32] |
+| Dropout 0.2 (solo durante el entrenamiento) | (1, 32) | 0 |
+| Densa lineal 32 → 1 | (1, 1) | 33 |
+| Desescalado: ŷ = z × σ(TR) + μ(TR) | pronóstico del rendimiento de t a t+1 | 0 |
+| **Total** | | **4,513** |
+
 Metodología de la práctica adaptada de AAPL a **BTCUSDT** (protocolo, sección 14): se reentrenó y validó con datos del nuevo activo; no se reutilizaron pesos ni escalas.
 
 - **Datos:** 3,240 velas diarias cerradas de MEXC (2018-01-01 → 2026-11-16), CSV original con huella SHA-256 en la ficha. Auditoría: 0 duplicados, 2 días sin vela en 2019 (no se rellenan), 234 velas antiguas con apertura distinta de 00:00 UTC (documentadas).
@@ -280,8 +317,8 @@ backend/
   tests/          33 pruebas (errores del protocolo, controles y estrategia)
   .env.example    configuración sin secretos
 frontend/         Vue 3 + Vite + TypeScript (src/App.vue, components/, api.ts)
-scripts/          run_backend.sh · run_frontend.sh · evaluate.py
-docs/             evaluacion/ (resultados y decisiones) · evidencia/
+scripts/          run_backend.sh · run_frontend.sh · evaluate.py · capturas_dashboard.py · demo_errores.py
+docs/             evaluacion/ (resultados y decisiones) · evidencia/ · img/ (diagrama de la red y capturas)
 ```
 
 ## Historial de versiones
